@@ -74,7 +74,7 @@ These libraries were chosen because their source was available to run. Published
 4. **Each bucket** is sorted by one of the following:
    * *Tana sort*, for 64-bit keys that are spread evenly (see below).
    * *Tana sort by rank*, for larger skewed buckets: shelves are assigned by approximate rank instead of by value.
-   * *Splitting by rank* first, if the skew is too strong even for that.
+   * * *Splitting by approximate rank* first, if the skew is too strong even for that. The idea comes from RRQS (Recursive Rank Quantization Sort), an earlier AI-generated experiment of mine.
    * LSD radix sort on the top log2(n) + 3 bits, followed by insertion sort.
    * SIMD quicksort, for small buckets and many duplicates.
 
@@ -121,8 +121,7 @@ The code uses `unsafe` extensively. `./sanitize.sh address|thread|memory` runs t
 * [IPS4o](https://github.com/ips4o/ips4o) for in-place distribution in blocks
 * [F5](https://arif-arman.github.io/papers/F5_icde_26.pdf) (Arman and Loguinov, ICDE 2026) for avoiding store-to-load stalls while distributing
 * [VQSort](https://github.com/google/highway/tree/master/hwy/contrib/sort) and [x86-simd-sort](https://github.com/numpy/x86-simd-sort) for ideas on vectorized quicksort
-* RRQS (Recursive Rank Quantization Sort), an earlier experiment of the repository owner, for splitting by approximate rank
-
+* 
 ## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your option.
