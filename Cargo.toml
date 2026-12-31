@@ -1,0 +1,33 @@
+[package]
+name = "vadsort"
+version = "0.1.0"
+edition = "2024"
+description = "Vectorized and Adaptive Distribution Sort: fast sorting for primitive numeric types"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/naoshinn/vadsort"
+readme = "README.md"
+keywords = ["sort", "sorting", "simd", "radix", "avx2"]
+categories = ["algorithms"]
+exclude = ["compare", "sanitize.sh"]
+
+[dependencies]
+
+[dev-dependencies]
+rayon = "1"
+voracious_radix_sort = "1.2"
+rdst = { version = "0.20", default-features = false }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+debug = 1
+
+[profile.test]
+opt-level = 2
+debug-assertions = true
+
+[features]
+# For testing and comparison: do not use AVX-512 / do not use SIMD at all
+no_avx512 = []
+no_simd = []
