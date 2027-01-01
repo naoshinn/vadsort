@@ -14,7 +14,7 @@ vadsort::sort_parallel(&mut v);  // all cores
 |---|---|
 | `sort` | Chooses between counting sort, block distribution, tana sort, LSD radix sort, SIMD quicksort and others |
 | `sort_parallel` | Parallel version of `sort` |
-| `sort_quick` | SIMD quicksort only. Allocates no working memory |
+| `sort_quick` | SIMD quicksort, finished by tana sort for 64-bit types on AVX2. Uses no heap memory, only about 50 KB of stack |
 
 Supported types are `u32`, `i32`, `f32`, `u64`, `i64` and `f64`. The result is the same as that of `sort_unstable` (for floating-point numbers, `sort_unstable_by` with `total_cmp`).
 
@@ -93,6 +93,10 @@ v'[i] = min(v[i], max(v[i-1], x))
 There is no count to maintain, no position to search for and no branch. A full shelf spills its maximum. Spilled values are at least as large as everything left on the shelf, so they are sorted separately and put right after it.
 
 We have not found this combination described elsewhere, but have not done a thorough literature search either. Pointers to earlier work are welcome.
+
+### In-place tana sort
+
+`sort_quick` uses tana sort without a large working memory. The array is split in place, always at the median of a small sorted sample, so that the parts get equally large however skewed the values are. Parts of up to 2,048 elements are then sorted one after the other on the same small set of shelves on the stack. Inputs that do not suit the shelves (many duplicates, tight clumps, nearly sorted) go to the plain SIMD quicksort. On AVX-512 the quicksort is already about as fast, so it is used alone.
 
 ### Memory
 

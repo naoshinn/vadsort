@@ -90,8 +90,11 @@ pub unsafe fn sort(src: *const u64, n: usize, out: *mut u64, (xin, xout): (u64, 
     let (vlo, vmul, low, tag) = (_mm256_set1_epi64x(lo as i64), _mm256_set1_epi64x(mul as i64), _mm256_set1_epi64x(LOW as i64), _mm256_set1_epi64x(TAG as i64));
     let (vin, vshift) = (_mm256_set1_epi64x(xin as i64), _mm_cvtsi32_si128(shift as i32));
     macro_rules! put { ($k:expr, $x:expr) => { insert!(shelf, spill, spilled, $k as usize, $x) } }
+    let early = n / 32;
     for i in 0..n / 4 {
         if spilled + 8 > cap { return false }
+        // Spilling although shelves hold only 0.5 elements on average means the values are clustered
+        if i == early && spilled > 4 + n / 1024 { return false }
         let d = _mm256_sub_epi64(_mm256_xor_si256(_mm256_loadu_si256(src.add(4 * i).cast()), vin), vlo);
         let k = _mm256_srli_epi64::<32>(_mm256_mul_epu32(_mm256_srl_epi64(d, vshift), vmul));
         let y = _mm256_castsi256_pd(_mm256_or_si256(_mm256_and_si256(d, low), tag));

@@ -527,6 +527,18 @@ macro_rules! simd_sort {
                 Some(desc)
             }}
 
+            /// For crate::rank. Used only for 64-bit types
+            struct Ranked;
+            impl crate::rank::Quick for Ranked {
+                const FLIP: u64 = 1 << 63;
+                #[target_feature(enable = "avx2,popcnt,bmi1,bmi2")]
+                unsafe fn partition(p: *mut u64, n: usize, piv: u64) -> usize { unsafe { partition::<false, 8>(p.cast(), n, piv as $t) } }
+                #[target_feature(enable = "avx2,popcnt,bmi1,bmi2")]
+                unsafe fn sort(p: *mut u64, n: usize) { unsafe {
+                    quick(p.cast(), n, None, 2 * n.ilog2(), &mut (0x9E37_79B9_7F4A_7C15 ^ n as u64))
+                }}
+            }
+
             /// Checks the fallback path taken at the depth limit
             #[cfg(test)]
             #[test]
@@ -557,7 +569,9 @@ macro_rules! simd_sort {
                     }
                     let mut rng = 0x9E37_79B9_7F4A_7C15 ^ n as u64;
                     map::<KIND>(p, n);
-                    quick(p, n, None, 2 * n.ilog2(), &mut rng);
+                    // Bit patterns of f64 are spread less evenly, so small inputs rarely suit the shelves
+                    if size_of::<$t>() == 8 && n >= if KIND == 2 { 1000 } else { crate::rank::MIN } { crate::rank::sort::<Ranked>(p.cast(), n) }
+                    else { quick(p, n, None, 2 * n.ilog2(), &mut rng) }
                     map::<KIND>(p, n);
                 }
             }

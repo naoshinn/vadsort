@@ -3,7 +3,7 @@
 //! Code paths of [`sort_quick`]:
 //!
 //! * AVX-512F: in-place vectorized quicksort + sorting networks (no allocation)
-//! * AVX2: the same design with 256-bit vectors
+//! * AVX2: the same design with 256-bit vectors. 64-bit types are split only down to about 2,000 elements and finished by tana sort on the stack
 //! * Neither: LSD radix sort for 512 to 2^20 elements of 32-bit types (O(n) working memory), `sort_unstable` otherwise
 //!
 //! The worst case is O(n log n) (falls back to `sort_unstable` if the recursion gets too deep).
@@ -17,6 +17,8 @@ pub mod networks;
 pub mod avx2;
 #[cfg(target_arch = "x86_64")]
 pub mod avx512;
+#[cfg(target_arch = "x86_64")]
+mod rank;
 
 mod sealed {
     pub trait Sealed {}
@@ -29,7 +31,8 @@ pub trait Key: Copy + sealed::Sealed {
     fn sort_parallel_slice(v: &mut [Self], threads: usize);
 }
 
-/// Sorts in ascending order. Same result as `v.sort_unstable()` (`total_cmp` for floating point).
+/// Sorts in ascending order without allocating (except without SIMD). Same result as `v.sort_unstable()` (`total_cmp` for floating point).
+/// For 64-bit types on AVX2, uses roughly 50 KB of stack.
 #[inline]
 pub fn sort_quick<T: Key>(v: &mut [T]) {
     T::sort_quick_slice(v)
